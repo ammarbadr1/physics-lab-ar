@@ -103,7 +103,7 @@ var LAB = (function () {
   }
 
   /* ---------- حالة الدرس الحالي ---------- */
-  let cur = null, sim = null, P = {}, graphs = [], rows = {}, running = true, speed = 1, simT = 0, mode = null;
+  let cur = null, sim = null, P = {}, graphs = [], rows = {}, running = true, speed = 1, simT = 0, mode = null, meta = [], tab = 'exp', selExp = -1;
   const stageCv = $('stage');
   const rk = () => cur.id + (cur.colsBy ? ':' + mode : '');
   function setCols() {
@@ -140,7 +140,7 @@ var LAB = (function () {
     C: () => C, fmt, P: () => P,
     head(t) { ctlEl('<h3>' + esc(t) + '</h3>'); },
     slider(key, label, min, max, step, val, unit, digits) {
-      P[key] = val;
+      P[key] = val; meta.push({ key, label, kind: 's', min, max, unit, digits });
       const el = ctlEl('<div class="sl" data-k="' + key + '"><label><span>' + esc(label) + '</span><output></output></label><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + esc(label) + '"></div>');
       const inp = el.querySelector('input'), out = el.querySelector('output');
       const show = () => { out.textContent = fmt(P[key], digits === undefined ? 3 : digits) + (unit ? ' ' + unit : ''); };
@@ -148,14 +148,14 @@ var LAB = (function () {
       el._set = v => { P[key] = v; inp.value = v; show(); }; show(); return el;
     },
     select(key, label, opts, val) {
-      P[key] = val;
+      P[key] = val; meta.push({ key, label, kind: 'c', opts });
       const el = ctlEl('<div class="sl" data-k="' + key + '"><label><span>' + esc(label) + '</span></label><select aria-label="' + esc(label) + '">' + opts.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('') + '</select></div>');
       const s = el.querySelector('select'); s.value = val;
       s.addEventListener('change', () => { P[key] = isNaN(+s.value) ? s.value : +s.value; if (sim.change) sim.change(key); });
       el._set = v => { P[key] = v; s.value = v; }; return el;
     },
     toggle(key, label, val) {
-      P[key] = val;
+      P[key] = val; meta.push({ key, label, kind: 't' });
       const el = ctlEl('<label class="tg" data-k="' + key + '"><input type="checkbox"' + (val ? ' checked' : '') + '><span>' + esc(label) + '</span></label>');
       const c = el.querySelector('input'); c.addEventListener('change', () => { P[key] = c.checked; if (sim.change) sim.change(key); });
       el._set = v => { P[key] = v; c.checked = !!v; }; return el;
@@ -218,15 +218,74 @@ var LAB = (function () {
   $('exps').addEventListener('click', ev => {
     const b = ev.target.closest('[data-e]'); if (!b) return; const e = cur.exps[+b.dataset.e];
     $('exps').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (e.mode) setMode(e.mode);
-    if (e.set) Object.keys(e.set).forEach(k => { const el = $('ctl').querySelector('[data-k="' + k + '"]'); if (el && el._set) el._set(e.set[k]); else P[k] = e.set[k]; if (sim.change) sim.change(k); });
+    applySet(e.mode, e.set); selExp = +b.dataset.e;
     if (e.fit) { $('fx').value = e.fit[0]; $('fy').value = e.fit[1]; }
     if (e.clear !== false && e.fit) { rows[rk()] = []; }
     renderTable();
-    $('how').innerHTML = '<b>' + esc(e.t) + '</b><ol>' + e.how.map(h => '<li>' + esc(h) + '</li>').join('') + '</ol>';
+    const ec = (cur.ec || [])[selExp];
+    $('how').innerHTML = '<b>' + esc(e.t) + '</b><ol>' + e.how.map(h => '<li>' + esc(h) + '</li>').join('') + '</ol>' + (ec ? '<p style="margin:8px 0 0"><b>الاستنتاج:</b> ' + esc(ec) + '</p>' : '');
+    renderConcl();
     $('how').className = 'how on';
     if (sim.reset) sim.reset(); simT = 0; graphs.forEach(g => g.clear());
   });
+
+  function applySet(m, set) {
+    if (m) setMode(m);
+    if (set) Object.keys(set).forEach(k => { const el = $('ctl').querySelector('[data-k="' + k + '"]'); if (el && el._set) el._set(set[k]); else P[k] = set[k]; if (sim.change) sim.change(k); });
+  }
+
+  /* ---------- عناصر الدرس: النظرية، المتغيرات، الاستنتاج، الأسئلة، التقييم ---------- */
+  const para = arr => (arr || []).map(t => t.startsWith('## ') ? '<h4>' + esc(t.slice(3)) + '</h4>' : t.startsWith('- ') ? '<ul><li>' + esc(t.slice(2)) + '</li></ul>' : '<p>' + esc(t) + '</p>').join('').replace(/<\/ul><ul>/g, '');
+  function renderVars() {
+    const vis = k => { const el = $('ctl').querySelector('[data-k="' + k + '"]'); return el && el.style.display !== 'none'; };
+    const rowsH = meta.filter(m => vis(m.key)).map(m => {
+      const range = m.kind === 's' ? fmt(m.min, 4) + ' … ' + fmt(m.max, 4) + (m.unit ? ' ' + m.unit : '') : m.kind === 'c' ? m.opts.map(o => o[1]).join(' / ') : 'نعم / لا';
+      let v = P[m.key]; v = m.kind === 's' ? fmt(v, m.digits === undefined ? 3 : m.digits) + (m.unit ? ' ' + m.unit : '') : m.kind === 'c' ? ((m.opts.find(o => String(o[0]) === String(v)) || [0, v])[1]) : (v ? 'نعم' : 'لا');
+      return '<tr><td>' + esc(m.label) + '</td><td>' + (m.kind === 's' ? 'منزلق' : m.kind === 'c' ? 'اختيار' : 'مفتاح') + '</td><td style="direction:rtl;white-space:normal;min-width:160px">' + esc(range) + '</td><td>' + esc(v) + '</td></tr>';
+    });
+    $('vars').innerHTML = '<thead><tr><th>المتغير</th><th>النوع</th><th>المجال</th><th>القيمة الحالية</th></tr></thead><tbody>' + rowsH.join('') + '</tbody>';
+  }
+  function renderConcl() {
+    const ec = (cur.ec || [])[selExp], e = cur.exps[selExp];
+    $('concl').innerHTML = (ec ? '<h4>استنتاج التجربة المختارة: ' + esc(e.t) + '</h4><p>' + esc(ec) + '</p>' : '') + '<h4>الاستنتاج العام للدرس</h4>' + para(cur.concl) +
+      (cur.ec ? '<h4>استنتاجات التجارب</h4><ol>' + cur.exps.map((x, i) => cur.ec[i] ? '<li><b>' + esc(x.t) + ':</b> ' + esc(cur.ec[i]) + '</li>' : '').join('') + '</ol>' : '');
+  }
+  const num = s => +String(s).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.').replace(/\s/g, '').replace(/[×x]10\^?/i, 'e');
+  function renderQs() {
+    $('qs').innerHTML = (cur.qs || []).map((q, i) => '<li data-q="' + i + '"><div>' + esc(q.q) + '</div><div class="qrow">' + (q.set || q.mode ? '<button type="button" class="btn ghost" data-apply="' + i + '">طبّق في المحاكاة</button>' : '') + '<input inputmode="decimal" aria-label="الجواب" placeholder="جوابك"><span>' + esc(q.u || '') + '</span><button type="button" class="btn" data-check="' + i + '">تحقق</button></div><div class="fb"></div></li>').join('') || '<p class="hint">لا أسئلة بعد.</p>';
+  }
+  $('qs').addEventListener('click', ev => {
+    const a = ev.target.closest('[data-apply]'), c = ev.target.closest('[data-check]');
+    if (a) { const q = cur.qs[+a.dataset.apply]; applySet(q.mode, q.set); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (c) {
+      const li = c.closest('li'), q = cur.qs[+c.dataset.check], v = num(li.querySelector('input').value), fb = li.querySelector('.fb'), tol = q.tol || 0.03;
+      const ok = isFinite(v) && String(li.querySelector('input').value).trim() !== '' && (q.a === 0 ? Math.abs(v) < 1e-9 : Math.abs(v - q.a) / Math.abs(q.a) <= tol);
+      fb.className = 'fb on ' + (ok ? 'ok' : 'no');
+      fb.textContent = (ok ? 'صحيح. ' : isFinite(v) ? 'ليس بعد. الجواب الصحيح ' + fmt(q.a, 4) + ' ' + (q.u || '') + '. ' : 'اكتب عددًا. ') + (q.ex || '');
+    }
+  });
+  function renderQuiz() {
+    const Q = cur.quiz || []; let best = null; try { best = localStorage.getItem('physlab-quiz-' + cur.id); } catch (e) { }
+    $('quiz').className = ''; $('quiz').innerHTML = Q.length ? Q.map((q, i) => '<fieldset><legend>' + (i + 1) + '. ' + esc(q.q) + '</legend>' + q.o.map((o, j) => '<label><input type="radio" name="q' + i + '" value="' + j + '"><span>' + esc(o) + '</span></label>').join('') + '<p class="qex">' + esc(q.ex || '') + '</p></fieldset>').join('') +
+      '<div class="tbar"><button class="btn" type="submit">صحّح الاختبار</button><button class="btn ghost" type="button" id="qreset">أعد الاختبار</button></div><div class="score" id="qscore">' + (best !== null ? 'أفضل نتيجة سابقة: ' + esc(best) + ' من ' + Q.length : '') + '</div>' : '<p class="hint">لا اختبار بعد.</p>';
+  }
+  $('quiz').addEventListener('submit', ev => {
+    ev.preventDefault(); const Q = cur.quiz || []; let sc = 0;
+    Q.forEach((q, i) => { const sel = $('quiz').querySelector('input[name="q' + i + '"]:checked'); $('quiz').querySelectorAll('input[name="q' + i + '"]').forEach(inp => { const lab = inp.closest('label'); lab.classList.toggle('right', +inp.value === q.c); lab.classList.toggle('wrong', inp.checked && +inp.value !== q.c); }); if (sel && +sel.value === q.c) sc++; });
+    $('quiz').className = 'done';
+    let best = 0; try { best = Math.max(sc, +(localStorage.getItem('physlab-quiz-' + cur.id) || 0)); localStorage.setItem('physlab-quiz-' + cur.id, best); } catch (e) { best = sc; }
+    $('qscore').textContent = 'نتيجتك: ' + sc + ' من ' + Q.length + (sc === Q.length ? ' — ممتاز!' : sc >= Q.length * 0.6 ? ' — جيد، راجع الأسئلة الخاطئة.' : ' — راجع النظرية والقوانين ثم أعد المحاولة.') + ' (أفضل نتيجة: ' + best + ')';
+  });
+  $('quiz').addEventListener('click', ev => { if (ev.target.id === 'qreset') renderQuiz(); });
+  function setTab(t) {
+    tab = t; try { localStorage.setItem('physlab-tab', t); } catch (e) { }
+    $('btabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
+    if (t === 'vars') renderVars(); if (t === 'res') drawFit();
+  }
+  $('btabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTab(b.dataset.t); });
+  $('ctl').addEventListener('input', () => { if (tab === 'vars') renderVars(); });
+  $('ctl').addEventListener('change', () => { if (tab === 'vars') renderVars(); });
 
   /* ---------- الأنماط داخل الدرس ---------- */
   function setMode(m) {
@@ -234,6 +293,7 @@ var LAB = (function () {
     $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
     if (sim && sim.onMode) sim.onMode(m);
     if (cur.colsBy) { setCols(); renderTable(); }
+    if (tab === 'vars') renderVars();
     simT = 0; graphs.forEach(g => g.clear()); if (sim && sim.reset) sim.reset();
   }
   $('modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
@@ -246,14 +306,16 @@ var LAB = (function () {
     $('lessons').querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.id === L.id));
     $('ltitle').textContent = L.n + '. ' + L.title; $('lsub').textContent = L.sub || '';
     $('lconcepts').innerHTML = L.concepts.map(c => '<span>' + esc(c) + '</span>').join('');
-    $('ctl').innerHTML = ''; $('graphs').innerHTML = ''; graphs = []; P = {}; simT = 0;
+    $('ctl').innerHTML = ''; $('graphs').innerHTML = ''; graphs = []; P = {}; simT = 0; meta = []; selExp = -1;
+    $('len').textContent = L.en || ''; $('lmeta').innerHTML = [['الصف', L.grade || 'الثالث الثانوي العلمي'], ['الوحدة', (L.unit) + '. ' + UNITS[L.unit - 1]], ['الدرس', L.n + '. ' + L.title]].map(x => '<div><dt>' + x[0] + ':</dt><dd>' + esc(x[1]) + '</dd></div>').join('');
+    $('theory').innerHTML = para(L.theory) || '<p class="hint">' + esc(L.sub || '') + '</p>';
     $('graphs').className = 'graphs';
     $('modes').innerHTML = (L.modes || []).map(m => '<button data-m="' + m[0] + '" aria-pressed="false">' + esc(m[1]) + '</button>').join('');
     mode = L.modes ? L.modes[0][0] : null;
     setCols();
     sim = L.setup(api) || {};
     if (L.modes) setMode(mode);
-    renderExps(); renderTable();
+    renderExps(); renderTable(); renderConcl(); renderQs(); renderQuiz(); setTab(tab);
     if (sim.reset) sim.reset();
   }
 
@@ -288,8 +350,9 @@ var LAB = (function () {
     $('lessons').innerHTML = UNITS.map((u, i) => '<h3>' + esc(u) + '</h3>' + lessons.filter(l => l.unit === i + 1).map(l => '<a href="#' + l.id + '" data-id="' + l.id + '"><b>' + l.n + '</b><span>' + esc(l.short || l.title) + '</span></a>').join('')).join('');
     $('units').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const l = lessons.find(x => x.unit === +b.dataset.u); if (l) location.hash = l.id; });
     window.addEventListener('hashchange', () => open(location.hash.slice(1)));
+    try { tab = localStorage.getItem('physlab-tab') || 'exp'; } catch (e) { }
     let first = location.hash.slice(1); if (!lessons.some(l => l.id === first)) { try { first = localStorage.getItem('physlab-last') || ''; } catch (e) { first = ''; } }
     open(first); requestAnimationFrame(frame);
   }
-  return { add: l => lessons.push(l), start, fmt, Draw };
+  return { add: l => lessons.push(l), content: (id, o) => { const l = lessons.find(x => x.id === id); if (l) Object.assign(l, o); }, start, fmt, Draw };
 })();

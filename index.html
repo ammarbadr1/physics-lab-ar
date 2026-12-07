@@ -73,7 +73,7 @@ nav.lessons h3{font-size:13px;color:var(--mute);margin:14px 10px 6px}
 .ro dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600;direction:ltr;unicode-bidi:isolate;text-align:left;white-space:nowrap}
 .ro dt{color:var(--mute)}
 </style>
-<section class="lhead"><h2 id="ltitle"></h2><p id="lsub"></p><div class="chips" id="lconcepts"></div></section>
+<section class="lhead"><h2 id="ltitle"></h2><p class="en" id="len" dir="ltr"></p><dl class="meta" id="lmeta"></dl><p id="lsub"></p><div class="chips" id="lconcepts"></div></section>
 <section class="bench">
   <div>
     <div class="tabs" id="modes"></div><div class="stagebox" id="stagebox"><canvas id="stage"></canvas>
@@ -116,16 +116,47 @@ td button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:3
 .fitres{font-size:14.5px;margin-top:6px;direction:rtl}
 .fitres b{direction:ltr;unicode-bidi:isolate}
 .empty{color:var(--mute);font-size:14.5px;padding:10px 0}
+.lhead .en{margin:2px 0 0;color:var(--mute);font-size:15px;text-align:right}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;font-size:14.5px}.meta div{display:flex;gap:6px}.meta dt{color:var(--mute)}.meta dd{margin:0;font-weight:600}
+.book{padding:6px max(2.5vw,14px) 40px}
+.btabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px;scrollbar-width:thin}
+.btabs button{flex:none;border:0;border-bottom:3px solid transparent;background:none;padding:10px 14px;min-height:44px;cursor:pointer;color:var(--mute);font-weight:600;font-size:15px}
+.btabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cu)}
+.pane{display:none;max-width:980px}.pane.on{display:block}
+.prose{font-size:16.5px;line-height:1.85;max-width:72ch}.prose p{margin:0 0 12px}.prose h4{margin:16px 0 6px;font-size:16px}.prose ul{margin:0 0 12px;padding-inline-start:20px}
+.hint{color:var(--mute);font-size:14.5px;margin:0 0 10px}
+.qs{margin:0;padding-inline-start:22px;display:grid;gap:14px}
+.qs li{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.qrow input{width:150px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);direction:ltr;font-size:16px}
+.fb{margin-top:8px;font-size:15px;display:none}.fb.on{display:block}.fb.ok{color:var(--ok)}.fb.no{color:var(--cu)}
+#quiz fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+#quiz legend{font-weight:600;padding:0 6px}
+#quiz label{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;cursor:pointer;min-height:40px}
+#quiz input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin-top:3px}
+#quiz label.right{color:var(--ok);font-weight:600}#quiz label.wrong{color:var(--cu);text-decoration:line-through}
+.qex{font-size:14.5px;color:var(--mute);margin:4px 0 0;display:none}.done .qex{display:block}
+.score{font-size:18px;font-weight:600;margin:10px 0}
 .foot{font-size:13px;color:var(--mute);padding:0 max(2.5vw,14px) 30px}
 </style>
-<section class="lower">
-  <div class="card"><h3>التجارب</h3><ul class="exps" id="exps"></ul><div class="how" id="how"></div><div class="laws" id="laws"></div></div>
-  <div class="card"><h3>جدول القياسات</h3>
+<section class="book" id="book">
+  <div class="btabs" id="btabs" role="tablist" aria-label="عناصر الدرس">
+    <button role="tab" data-t="theory">النظرية</button><button role="tab" data-t="laws">القوانين</button><button role="tab" data-t="vars">المتغيرات</button><button role="tab" data-t="exp">التجربة</button><button role="tab" data-t="res">النتائج</button><button role="tab" data-t="concl">الاستنتاج</button><button role="tab" data-t="qs">الأسئلة</button><button role="tab" data-t="quiz">التقييم</button>
+  </div>
+  <div class="pane" data-p="theory"><div class="prose" id="theory"></div></div>
+  <div class="pane" data-p="laws"><div class="laws" id="laws"></div></div>
+  <div class="pane" data-p="vars"><p class="hint">المتغيرات التي يتحكم بها الطالب في المحاكاة، ومجال كل منها. القيم الحالية تتحدث مع تحريك الضوابط.</p><div class="scroll"><table class="stack" id="vars"></table></div></div>
+  <div class="pane" data-p="exp"><ul class="exps" id="exps"></ul><div class="how" id="how"></div></div>
+  <div class="pane" data-p="res">
     <div class="tbar"><button class="btn" id="rec">سجّل قياسًا</button><button class="btn ghost" id="copy">انسخ الجدول</button><button class="btn ghost" id="clr">امسح</button></div>
     <div class="scroll"><table id="tbl"></table></div>
     <div class="tbar" style="margin-top:12px">ارسم <select id="fy"></select> بدلالة <select id="fx"></select></div>
     <div class="fitfig"><canvas id="fit"></canvas></div><div class="fitres" id="fitres"></div>
+    <p class="hint">المخططات الحية تحت المحاكاة تعرض تغير المقادير مع الزمن، ولوحة القراءات بجانبها تعرض القيم الحالية.</p>
   </div>
+  <div class="pane" data-p="concl"><div class="prose" id="concl"></div></div>
+  <div class="pane" data-p="qs"><p class="hint">اضغط «طبّق في المحاكاة» لضبط القيم، ثم استعمل المحاكاة أو القوانين وأدخل جوابك.</p><ol class="qs" id="qs"></ol></div>
+  <div class="pane" data-p="quiz"><form id="quiz"></form></div>
 </section>
 <p class="foot">المحاكاة نماذج تعليمية مبسطة بقيم واقعية؛ والثوابت المعتمدة: g = 9.8 m/s²، c = 3×10⁸ m/s، e = 1.6×10⁻¹⁹ C، h = 6.63×10⁻³⁴ J·s.</p>
 </main>
@@ -136,6 +167,11 @@ td button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:3
 <script src="u3.js"></script>
 <script src="u4.js"></script>
 <script src="u5.js"></script>
+<script src="c1.js"></script>
+<script src="c2.js"></script>
+<script src="c3.js"></script>
+<script src="c4.js"></script>
+<script src="c5.js"></script>
 <script>LAB.start()</script>
 </body>
 </html>
