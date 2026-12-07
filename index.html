@@ -35,7 +35,8 @@ nav.lessons a{display:flex;gap:8px;padding:9px 10px;border-radius:8px;color:inhe
 nav.lessons a b{color:var(--mute);font-weight:500;min-width:1.6em}
 nav.lessons a.on{background:var(--panel);color:var(--blue);font-weight:600}
 nav.lessons h3{font-size:13px;color:var(--mute);margin:14px 10px 6px}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}nav.lessons{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;border:0;border-bottom:1px solid var(--line);padding:8px}nav.lessons a{flex:none;white-space:nowrap}nav.lessons h3{display:none}}
+nav.lessons .unote{font-size:12.5px;color:var(--mute);margin:0 10px 6px;line-height:1.5}
+@media(max-width:900px){nav.lessons .unote{display:none}.wrap{grid-template-columns:1fr}nav.lessons{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;border:0;border-bottom:1px solid var(--line);padding:8px}nav.lessons a{flex:none;white-space:nowrap}nav.lessons h3{display:none}}
 </style>
 <header class="top">
   <h1>مختبر الفيزياء <span>· الثالث الثانوي</span></h1>
@@ -167,11 +168,15 @@ td button{border:0;background:none;color:var(--mute);cursor:pointer;min-height:3
 <script src="u3.js"></script>
 <script src="u4.js"></script>
 <script src="u5.js"></script>
+<script src="u6a.js"></script>
+<script src="u6b.js"></script>
+<script src="u6c.js"></script>
 <script src="c1.js"></script>
 <script src="c2.js"></script>
 <script src="c3.js"></script>
 <script src="c4.js"></script>
 <script src="c5.js"></script>
+<script src="c6.js"></script>
 <script>LAB.start()</script>
 </body>
 </html>

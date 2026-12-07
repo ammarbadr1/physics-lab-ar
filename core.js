@@ -3,7 +3,8 @@ var LAB = (function () {
   'use strict';
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const UNITS = ['الحركة والتحريك', 'الكهرباء والمغناطيسية', 'الأمواج المستقرة', 'الإلكترونيات والجسم الصلب', 'الفيزياء الفلكية'];
+  const UNITS = ['الحركة والتحريك', 'الكهرباء والمغناطيسية', 'الأمواج المستقرة', 'الإلكترونيات والجسم الصلب', 'الفيزياء الفلكية', 'إثراء: تجارب من مناهج عربية أخرى'];
+  const UNOTE = { 6: 'دروس إثرائية من خارج المنهاج السوري. مبدأ باسكال في الدرس 4، والفعل الكهرضوئي في الدرس 18، وقوانين كبلر في الدرس 21.' };
   const lessons = [];
   const PAL = {
     light: { bg: '#fbfcfe', ink: '#13213c', mute: '#566479', line: '#d8dfea', grid: '#e7ecf4', blue: '#1f5fbf', cu: '#d4561e', ok: '#16794a', red: '#c9302c', vio: '#7b3fbf', panel: '#f3f6fb', water: 'rgba(52,130,220,.22)', metal: '#8d99ab', paper: '#ffffff' },
@@ -347,7 +348,7 @@ var LAB = (function () {
     C = isDark() ? PAL.dark : PAL.light;
     lessons.sort((a, b) => a.n - b.n);
     $('units').innerHTML = UNITS.map((u, i) => '<button role="tab" data-u="' + (i + 1) + '">' + esc(u) + '</button>').join('');
-    $('lessons').innerHTML = UNITS.map((u, i) => '<h3>' + esc(u) + '</h3>' + lessons.filter(l => l.unit === i + 1).map(l => '<a href="#' + l.id + '" data-id="' + l.id + '"><b>' + l.n + '</b><span>' + esc(l.short || l.title) + '</span></a>').join('')).join('');
+    $('lessons').innerHTML = UNITS.map((u, i) => '<h3>' + esc(u) + '</h3>' + (UNOTE[i + 1] ? '<p class="unote">' + esc(UNOTE[i + 1]) + '</p>' : '') + lessons.filter(l => l.unit === i + 1).map(l => '<a href="#' + l.id + '" data-id="' + l.id + '"><b>' + l.n + '</b><span>' + esc(l.short || l.title) + '</span></a>').join('')).join('');
     $('units').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const l = lessons.find(x => x.unit === +b.dataset.u); if (l) location.hash = l.id; });
     window.addEventListener('hashchange', () => open(location.hash.slice(1)));
     try { tab = localStorage.getItem('physlab-tab') || 'exp'; } catch (e) { }
